@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Para ti, en tu día</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;600&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #fdf3e7; min-height: 100vh; }
+
+  #scene {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 2rem 1rem;
+  }
+  #envelope-container {
+    position: relative; width: 360px; cursor: pointer;
+  }
+  #envelope {
+    width: 360px; height: 220px; position: relative;
+    filter: drop-shadow(0 8px 24px rgba(0,0,0,0.13));
+  }
+  .env-body {
+    width: 360px; height: 220px;
+    background: #fdf6ec;
+    border-radius: 6px; border: 1.5px solid #e8cfa0;
+    position: absolute; top: 0; left: 0; overflow: hidden;
+  }
+  .env-flap {
+    position: absolute; top: 0; left: 0;
+    width: 0; height: 0;
+    border-left: 180px solid transparent;
+    border-right: 180px solid transparent;
+    border-top: 110px solid #f0e0b8;
+    transform-origin: top center;
+    transition: transform 0.7s cubic-bezier(0.4,0,0.2,1);
+    z-index: 3;
+  }
+  .env-flap.open { transform: rotateX(180deg); }
+  .env-left {
+    position: absolute; bottom: 0; left: 0;
+    width: 0; height: 0;
+    border-bottom: 110px solid #f5e9cb;
+    border-right: 180px solid transparent;
+  }
+  .env-right {
+    position: absolute; bottom: 0; right: 0;
+    width: 0; height: 0;
+    border-bottom: 110px solid #eddcb5;
+    border-left: 180px solid transparent;
+  }
+  .env-center {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 110px; background: #f7edda;
+    border-top: 1px solid #e8cfa0;
+  }
+  .seal {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 44px; height: 44px;
+    background: #c0392b; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 20px; font-family: serif;
+    z-index: 4; border: 2px solid #922b21;
+    transition: transform 0.3s;
+  }
+  #envelope-container:hover .seal { transform: translate(-50%, -50%) scale(1.08); }
+  .hint {
+    text-align: center; margin-top: 18px;
+    font-family: 'Lato', sans-serif; font-size: 13px;
+    color: #a0856a; letter-spacing: 0.04em;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:.6} 50%{opacity:1} }
+
+  #letter-container {
+    display: none; max-width: 600px; width: 100%;
+    margin: 0 auto; padding: 2rem 1rem;
+  }
+  #letter-paper {
+    background: #fdf9f3; border: 1px solid #e8d8bc;
+    border-radius: 4px; padding: 3rem 3.5rem;
+    position: relative; min-height: 560px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.10);
+  }
+  #letter-paper::before {
+    content: ''; position: absolute;
+    left: 52px; top: 0; bottom: 0;
+    width: 1px; background: rgba(180,140,100,0.18);
+  }
+  .letter-title {
+    font-family: 'Dancing Script', cursive;
+    font-size: 28px; font-weight: 600; color: #8b5e3c;
+    margin-bottom: 2rem; text-align: center; display: block;
+  }
+  #typed-text {
+    font-family: 'Dancing Script', cursive;
+    font-size: 21px; font-weight: 400; color: #3d2b1a;
+    line-height: 2; min-height: 200px;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .cursor {
+    display: inline-block; width: 2px; height: 1.1em;
+    background: #8b5e3c; vertical-align: middle; margin-left: 2px;
+    animation: blink 0.8s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+  .signature {
+    font-family: 'Dancing Script', cursive; font-size: 22px;
+    color: #8b5e3c; text-align: right; margin-top: 2rem;
+    opacity: 0; transition: opacity 1s;
+  }
+  .flower-deco {
+    text-align: center; font-size: 22px; margin-bottom: 1.5rem;
+    opacity: 0; transition: opacity 0.8s; letter-spacing: 8px;
+  }
+  .postdata {
+    font-family: 'Dancing Script', cursive; font-size: 17px;
+    color: #6b4226; margin-top: 2rem; padding-top: 1.5rem;
+    border-top: 1px dashed #d4b896;
+    opacity: 0; transition: opacity 1s; line-height: 1.8;
+  }
+  .postdata .pd-label { font-weight: 600; font-size: 18px; color: #8b5e3c; }
+  .face {
+    display: inline-block; font-size: 28px; margin-left: 6px;
+    vertical-align: middle; animation: wiggle 1.4s infinite;
+  }
+  @keyframes wiggle { 0%,100%{transform:rotate(-8deg)} 50%{transform:rotate(8deg)} }
+  #music-bar {
+    display: none; align-items: center; gap: 10px;
+    margin-bottom: 1.5rem;
+    background: #f5ede0; border-radius: 20px;
+    padding: 8px 16px; border: 1px solid #e0c9a6;
+  }
+  #music-bar.visible { display: flex; }
+  .music-note { font-size: 18px; animation: bounce 0.8s infinite alternate; }
+  @keyframes bounce { from{transform:translateY(0)} to{transform:translateY(-4px)} }
+  .music-label {
+    font-family: 'Lato', sans-serif; font-size: 12px;
+    color: #8b5e3c; flex: 1;
+  }
+  .music-dots { display: flex; gap: 4px; align-items: flex-end; }
+  .music-dots span {
+    width: 3px; background: #c0392b; border-radius: 2px;
+    animation: bar 0.8s infinite alternate;
+  }
+  .music-dots span:nth-child(1){height:8px;animation-delay:0s}
+  .music-dots span:nth-child(2){height:14px;animation-delay:0.15s}
+  .music-dots span:nth-child(3){height:10px;animation-delay:0.3s}
+  .music-dots span:nth-child(4){height:16px;animation-delay:0.1s}
+  .music-dots span:nth-child(5){height:7px;animation-delay:0.25s}
+  @keyframes bar { from{opacity:.4} to{opacity:1} }
+</style>
+</head>
+<body>
+
+<div id="scene">
+  <div>
+    <div id="envelope-container" onclick="openEnvelope()">
+      <div id="envelope">
+        <div class="env-body">
+          <div class="env-left"></div>
+          <div class="env-right"></div>
+          <div class="env-center"></div>
+        </div>
+        <div class="env-flap" id="flap"></div>
+        <div class="seal">♥</div>
+      </div>
+    </div>
+    <p class="hint">Toca para abrir</p>
+  </div>
+</div>
+
+<div id="letter-container">
+  <div id="letter-paper">
+    <div id="music-bar">
+      <span class="music-note">♪</span>
+      <span class="music-label">Sonando para ti...</span>
+      <div class="music-dots">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+    <div class="flower-deco" id="flowers">✿ ✦ ✿</div>
+    <span class="letter-title">Para ti, en tu día</span>
+    <div id="typed-text"><span class="cursor" id="cursor"></span></div>
+    <div class="signature" id="signature">Con todo,<br>Jhon ♥</div>
+    <div class="postdata" id="postdata">
+      <span class="pd-label">P.D.</span> Espero te guste el regalo y que te haya quedado muy bien, me gustará verlo en la próxima fiesta juntos. Y si aún no te lo he dado, pues no diré nada para que te pueda gustar... luego vendrán más regalos y mejores cosas. <span class="face">😜</span>
+    </div>
+  </div>
+</div>
+
+<div id="yt-player" style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;"></div>
+
+<script>
+var player;
+
+function onYouTubeIframeAPIReady() {
+  player = new YT.Player('yt-player', {
+    videoId: '6vHfqBu2EII',
+    playerVars: {
+      autoplay: 0, start: 135, end: 255,
+      controls: 0, disablekb: 1, fs: 0,
+      modestbranding: 1, playsinline: 1
+    }
+  });
+}
+
+var tag = document.createElement('script');
+tag.src = 'https://www.youtube.com/iframe_api';
+document.head.appendChild(tag);
+
+function playMusic() {
+  if (player && player.playVideo) {
+    player.seekTo(135, true);
+    player.playVideo();
+    document.getElementById('music-bar').classList.add('visible');
+  } else {
+    setTimeout(playMusic, 500);
+  }
+}
+
+function openEnvelope() {
+  document.getElementById('flap').classList.add('open');
+  playMusic();
+  setTimeout(function() {
+    document.getElementById('scene').style.display = 'none';
+    document.getElementById('letter-container').style.display = 'block';
+    setTimeout(function(){ document.getElementById('flowers').style.opacity = '1'; }, 300);
+    setTimeout(function(){ startTyping(); }, 800);
+  }, 900);
+}
+
+var fullText = "Hay personas que llegan como llega la lluvia en mitad de agosto: sin aviso, sin permiso, y sin embargo uno termina agradeciéndola.\n\nNo llevamos mucho tiempo conociéndonos, y aún así hemos visto juntos cosas que algunos no ven en años. Eso no se planifica. Eso simplemente pasa, como pasan las cosas que valen la pena: con algo de caos, con algo de miedo, con mucha más verdad de la que uno esperaba encontrar.\n\nHe aprendido que el tiempo no mide lo que sentimos. No son los meses los que construyen a una persona en tu vida, son los momentos. Y contigo he tenido momentos que pesan, momentos que duelen, momentos que me han obligado a mirarme de nuevo al espejo y reconocerme distinto, un poco más entero, paradójicamente, después de tanto romperse.\n\nHoy cumples años y lo que quiero regalarte no cabe en ninguna tienda. Quiero regalarte la certeza de que lo que hemos atravesado juntos no fue en vano. Que cada pared contra la que chocamos era necesaria para llegar a este punto, parados frente al día de hoy, con las cicatrices todavía frescas pero con algo firme adentro que antes no existía.\n\nQue sigas escribiendo tu historia con la misma valentía con que la has vivido hasta ahora. Y que yo, en lo que pueda, esté en alguna de esas páginas.\n\nFeliz cumpleaños.";
+
+function startTyping() {
+  var el = document.getElementById('typed-text');
+  var cursor = document.getElementById('cursor');
+  var i = 0;
+  function type() {
+    if (i < fullText.length) {
+      var char = fullText[i];
+      el.insertBefore(document.createTextNode(char), cursor);
+      i++;
+      setTimeout(type, char === '\n' ? 180 : (char === ',' || char === '.' ? 120 : 28));
+    } else {
+      cursor.style.display = 'none';
+      document.getElementById('signature').style.opacity = '1';
+      setTimeout(function(){
+        document.getElementById('postdata').style.opacity = '1';
+      }, 1200);
+    }
+  }
+  type();
+}
+</script>
+
+</body>
+</html>
